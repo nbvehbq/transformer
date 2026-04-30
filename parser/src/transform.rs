@@ -19,7 +19,7 @@ impl Transform {
     pub fn into_records<R: Read>(&self, r: &mut R) -> Result<Vec<Record>> {
         Ok(match self {
             Transform::Csv => CsvRecords::from_read(r)?.0,
-            Transform::Txt => todo!(),
+            Transform::Txt => TxtRecords::from_read(r)?.0,
             Transform::Bin => todo!(),
         })
     }
@@ -27,7 +27,7 @@ impl Transform {
     pub fn from_records<W: Write>(&self, r: Vec<Record>, w: &mut W) -> Result<()> {
         match self {
             Transform::Csv => CsvRecords::write_to(&CsvRecords(r), w),
-            Transform::Txt => todo!(),
+            Transform::Txt => TxtRecords::write_to(&TxtRecords(r), w),
             Transform::Bin => todo!(),
         }
     }

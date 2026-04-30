@@ -2,11 +2,15 @@ mod csv_format;
 mod error;
 mod record;
 mod transform;
+mod txt_records;
 
 pub use self::error::{Error, Result};
 
 #[derive(Debug, PartialEq, Default)]
 struct CsvRecords(Vec<Record>);
+
+#[derive(Debug, PartialEq, Default)]
+struct TxtRecords(Vec<Record>);
 
 #[derive(Debug, Clone)]
 pub enum Transform {
@@ -15,7 +19,7 @@ pub enum Transform {
     Bin,
 }
 
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Clone)]
 pub struct Record {
     id: u64,
     op: String,
