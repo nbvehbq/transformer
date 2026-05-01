@@ -20,7 +20,7 @@ impl Transform {
         Ok(match self {
             Transform::Csv => CsvRecords::from_read(r)?.0,
             Transform::Txt => TxtRecords::from_read(r)?.0,
-            Transform::Bin => todo!(),
+            Transform::Bin => BinRecords::from_read(r)?.0,
         })
     }
 
@@ -28,7 +28,7 @@ impl Transform {
         match self {
             Transform::Csv => CsvRecords::write_to(&CsvRecords(r), w),
             Transform::Txt => TxtRecords::write_to(&TxtRecords(r), w),
-            Transform::Bin => todo!(),
+            Transform::Bin => BinRecords::write_to(&BinRecords(r), w),
         }
     }
 }

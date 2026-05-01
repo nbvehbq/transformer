@@ -23,7 +23,7 @@ impl CsvRecords {
         let mut h = String::new();
         reader.read_line(&mut h)?;
         if HEADER != h.trim() {
-            return Err(Error::Csv("Wrong header".into()));
+            return Err(Error::Format("Wrong header".into()));
         };
 
         while reader.read_line(&mut buffer)? > 0 {

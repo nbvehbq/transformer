@@ -1,4 +1,5 @@
-mod csv_format;
+mod bin_records;
+mod csv_records;
 mod error;
 mod record;
 mod transform;
@@ -11,6 +12,9 @@ struct CsvRecords(Vec<Record>);
 
 #[derive(Debug, PartialEq, Default)]
 struct TxtRecords(Vec<Record>);
+
+#[derive(Debug, PartialEq, Default)]
+struct BinRecords(Vec<Record>);
 
 #[derive(Debug, Clone)]
 pub enum Transform {
