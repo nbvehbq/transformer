@@ -23,7 +23,7 @@ pub enum Transform {
     Bin,
 }
 
-#[derive(Debug, Default, PartialEq, Clone)]
+#[derive(Ord, PartialOrd, Eq, Debug, Default, PartialEq, Clone)]
 pub struct Record {
     id: u64,
     op: String,
