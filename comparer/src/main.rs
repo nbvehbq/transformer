@@ -29,11 +29,11 @@ fn main() -> Result<()> {
     let mut left = File::open(&args.left)?;
     let mut right = File::open(&args.right)?;
 
-    let mut lrecs = args.left_format.into_records(&mut left)?;
-    let mut rrecs = args.right_format.into_records(&mut right)?;
+    let lrecs = args.left_format.into_records(&mut left)?;
+    let rrecs = args.right_format.into_records(&mut right)?;
 
-    lrecs.sort();
-    rrecs.sort();
+    // lrecs.sort();
+    // rrecs.sort();
 
     let mut the_same = true;
     for (i, _) in lrecs

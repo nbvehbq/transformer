@@ -1,16 +1,5 @@
 use super::*;
-use std::{
-    io::{Read, Write},
-    ops::Deref,
-};
-
-impl Deref for BinRecords {
-    type Target = Vec<Record>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
+use std::io::{Read, Write};
 
 const HEADER: [u8; 4] = *b"YPBN";
 
@@ -42,21 +31,13 @@ impl BinRecords {
         let records = &self.0;
         for r in records {
             out.write_all(&r.id.to_be_bytes())?;
-            let op: u8 = match r.op.as_str() {
-                "DEPOSIT" => 0,
-                "TRANSFER" => 1,
-                _ => 2,
-            };
+            let op = u8::from(&r.op);
             out.write_all(&op.to_be_bytes())?;
             out.write_all(&r.from.to_be_bytes())?;
             out.write_all(&r.to.to_be_bytes())?;
             out.write_all(&r.amount.to_be_bytes())?;
             out.write_all(&r.timestamp.to_be_bytes())?;
-            let status: u8 = match r.status.as_str() {
-                "SUCCESS" => 0,
-                "PENDING" => 1,
-                _ => 2,
-            };
+            let status = u8::from(&r.status);
             out.write_all(&status.to_be_bytes())?;
 
             let description = format!("\"{}\"", r.description);
@@ -101,20 +82,12 @@ fn from_binary(b: &[u8]) -> Result<(Record, usize)> {
     Ok((
         Record {
             id,
-            op: match op {
-                0 => "DEPOSIT".into(),
-                1 => "TRANSFER".into(),
-                _ => "WITHDRAWAL".into(),
-            },
+            op: op.into(),
             from,
             to,
             amount,
             timestamp,
-            status: match status {
-                0 => "SUCCESS".into(),
-                1 => "FALURE".into(),
-                _ => "PENDING".into(),
-            },
+            status: status.into(),
             description: desc.trim_matches(|c| c == '"').into(),
         },
         4 + length as usize,
@@ -155,22 +128,22 @@ mod tests {
         vec![
             Record {
                 id: 1000000000000000,
-                op: "DEPOSIT".into(),
+                op: Operation::Deposit,
                 from: 0,
                 to: 9223372036854775807,
                 amount: 100,
                 timestamp: 1633036860000,
-                status: "FALURE".into(),
+                status: Status::Failure,
                 description: "Record number 1".into(),
             },
             Record {
                 id: 1000000000000001,
-                op: "TRANSFER".into(),
+                op: Operation::Transfer,
                 from: 9223372036854775807,
                 to: 9223372036854775807,
                 amount: 200,
                 timestamp: 1633036920000,
-                status: "PENDING".into(),
+                status: Status::Pending,
                 description: "Record number 2".into(),
             },
         ]

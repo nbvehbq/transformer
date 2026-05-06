@@ -1,17 +1,8 @@
 use super::*;
 use std::{
     io::{BufRead, BufReader, Read, Write},
-    ops::Deref,
     str::FromStr,
 };
-
-impl Deref for TxtRecords {
-    type Target = Vec<Record>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
 
 impl TxtRecords {
     pub fn from_read<R: Read>(r: &mut R) -> Result<Self> {
@@ -60,7 +51,7 @@ impl TxtRecords {
 
         let records = &self.0;
         for (idx, r) in records.iter().enumerate() {
-            writeln!(writer, "# Record {} ({})", idx + 1, r.op.to_lowercase())?;
+            writeln!(writer, "# Record {} ({})", idx + 1, r.op)?;
             writeln!(writer, "TX_ID: {}", r.id)?;
             writeln!(writer, "TX_TYPE: {}", r.op)?;
             writeln!(writer, "FROM_USER_ID: {}", r.from)?;
@@ -82,12 +73,12 @@ impl TxtRecords {
 
 enum RecordEnum {
     Id(u64),
-    Op(String),
+    Op(Operation),
     From(u64),
     To(u64),
     Amount(u64),
     Timestamp(u64),
-    Status(String),
+    Status(Status),
     Description(String),
 }
 
@@ -110,7 +101,7 @@ impl FromStr for RecordEnum {
                 Ok(id) => Ok(Self::Id(id)),
                 Err(e) => Err(Error::Format(e.to_string())),
             },
-            "TX_TYPE" => Ok(Self::Op(val.into())),
+            "TX_TYPE" => Ok(Self::Op(val.parse()?)),
             "FROM_USER_ID" => match val.parse() {
                 Ok(from) => Ok(Self::From(from)),
                 Err(e) => Err(Error::Format(e.to_string())),
@@ -127,7 +118,7 @@ impl FromStr for RecordEnum {
                 Ok(t) => Ok(Self::Timestamp(t)),
                 Err(e) => Err(Error::Format(e.to_string())),
             },
-            "STATUS" => Ok(Self::Status(val.into())),
+            "STATUS" => Ok(Self::Status(val.parse()?)),
             "DESCRIPTION" => Ok(Self::Description(val.trim_matches(|n| n == '"').into())),
             _ => Err(Error::Format("Wrong format".into())),
         }

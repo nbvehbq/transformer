@@ -1,18 +1,7 @@
 use super::*;
-use std::{
-    io::{BufRead, BufReader, Read, Write},
-    ops::Deref,
-};
+use std::io::{BufRead, BufReader, Read, Write};
 
 const HEADER: &str = "TX_ID,TX_TYPE,FROM_USER_ID,TO_USER_ID,AMOUNT,TIMESTAMP,STATUS,DESCRIPTION";
-
-impl Deref for CsvRecords {
-    type Target = Vec<Record>;
-
-    fn deref(&self) -> &Self::Target {
-        &self.0
-    }
-}
 
 impl CsvRecords {
     pub fn from_read<R: Read>(r: &mut R) -> Result<Self> {
