@@ -21,6 +21,10 @@ impl BinRecords {
             records.push(record);
         }
 
+        if records.is_empty() {
+            return Err(Error::Format("Wrong format (missing header)".into()));
+        }
+
         Ok(BinRecords(records))
     }
 
@@ -49,6 +53,8 @@ impl BinRecords {
             writer.write_all(&HEADER)?;
             writer.write_all(&len.to_be_bytes())?;
             writer.write_all(&out)?;
+
+            out.clear();
         }
 
         writer.flush()?;
@@ -169,5 +175,16 @@ mod tests {
         let result = BinRecords::from_read(&mut buffer);
         let result = result.unwrap();
         assert_eq!(result, BinRecords(records));
+    }
+
+    #[test]
+    fn test_write_to() {
+        let records = BinRecords(records());
+        let bin = bins();
+        let expected = bin.as_flattened();
+
+        let mut out = Cursor::new(Vec::new());
+        let _ = records.write_to(&mut out);
+        assert_eq!(expected, out.into_inner());
     }
 }

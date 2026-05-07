@@ -120,7 +120,7 @@ impl FromStr for RecordEnum {
             },
             "STATUS" => Ok(Self::Status(val.parse()?)),
             "DESCRIPTION" => Ok(Self::Description(val.trim_matches(|n| n == '"').into())),
-            _ => Err(Error::Format("Wrong format".into())),
+            _ => Err(Error::Format("Wrong field name".into())),
         }
     }
 }
@@ -143,4 +143,70 @@ fn from_blocks(b: &[RecordEnum]) -> Result<Record> {
         }
         acc
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rstest::fixture;
+    use std::io::Cursor;
+
+    static TXT: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file.txt"));
+
+    #[fixture]
+    fn records() -> Vec<Record> {
+        vec![
+            Record {
+                id: 1001,
+                op: Operation::Deposit,
+                from: 0,
+                to: 501,
+                amount: 50000,
+                timestamp: 1672531200000,
+                status: Status::Success,
+                description: "Initial account funding".into(),
+            },
+            Record {
+                id: 1002,
+                op: Operation::Transfer,
+                from: 501,
+                to: 502,
+                amount: 15000,
+                timestamp: 1672534800000,
+                status: Status::Failure,
+                description: "Payment for services, invoice #123".into(),
+            },
+            Record {
+                id: 1003,
+                op: Operation::Withdrawal,
+                from: 502,
+                to: 0,
+                amount: 1000,
+                timestamp: 1672538400000,
+                status: Status::Pending,
+                description: "ATM withdrawal".into(),
+            },
+        ]
+    }
+
+    #[test]
+    fn test_from_read() {
+        let mut reader = Cursor::new(TXT.as_bytes());
+        let records = records();
+
+        let result = TxtRecords::from_read(&mut reader);
+        let result = result.unwrap();
+
+        assert_eq!(TxtRecords(records), result);
+    }
+
+    #[test]
+    fn test_write_to() {
+        let records = TxtRecords(records());
+
+        let mut out = Cursor::new(Vec::new());
+        let _ = records.write_to(&mut out);
+
+        assert_eq!(TXT.as_bytes(), out.into_inner());
+    }
 }

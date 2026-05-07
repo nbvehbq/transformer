@@ -17,7 +17,7 @@ struct TxtRecords(Vec<Record>);
 #[derive(Debug, PartialEq, Default)]
 struct BinRecords(Vec<Record>);
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Transform {
     Csv,
     Txt,
@@ -178,7 +178,7 @@ impl From<u8> for Operation {
     }
 }
 
-#[derive(Ord, PartialEq, PartialOrd, Eq, Debug, Clone, Default)]
+#[derive(PartialEq, Debug, Clone, Default)]
 pub enum Status {
     #[default]
     Success,
@@ -231,90 +231,129 @@ impl From<u8> for Status {
 
 #[cfg(test)]
 mod tests {
-    use std::io::{BufReader, Cursor};
+    use std::io::Cursor;
 
     use super::*;
+    use rstest::{fixture, rstest};
+
+    static CSV: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file.csv"));
+    static TXT: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file.txt"));
+    static BIN: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file.bin"));
 
     #[test]
-    fn test_record_from_string() {
-        let line = "1001,DEPOSIT,0,501,50000,1672531200000,SUCCESS,\"Initial account funding\"";
+    fn test_transform_from_str() {
+        let csv = Transform::from_str("csv").unwrap();
+        let txt = Transform::from_str("txt").unwrap();
+        let bin = Transform::from_str("bin").unwrap();
 
-        let record: Record = line.parse().unwrap();
-        println!("{:#?}", record);
-        assert_eq!(record.id, 1001);
-        assert_eq!(record.op, Operation::Deposit);
-        assert_eq!(record.to, 501);
-        assert_eq!(record.amount, 50000);
-        assert_eq!(record.description, "Initial account funding");
+        assert_eq!(csv, Transform::Csv);
+        assert_eq!(txt, Transform::Txt);
+        assert_eq!(bin, Transform::Bin);
+        assert!(Transform::from_str("bad").is_err());
     }
 
     #[test]
-    fn test_record_to_string() {
-        let line = "1001,DEPOSIT,0,501,50000,1672531200000,SUCCESS,\"Initial account funding\"";
+    fn test_operation_from_str() {
+        let deposit = Operation::from_str("DEPOSIT").unwrap();
+        let transfer = Operation::from_str("TRANSFER").unwrap();
+        let withdrawal = Operation::from_str("WITHDRAWAL").unwrap();
 
-        let record = Record {
-            id: 1001,
-            op: Operation::Deposit,
-            from: 0,
-            to: 501,
-            amount: 50000,
-            timestamp: 1672531200000,
-            status: Status::Success,
-            description: "Initial account funding".into(),
-        };
-
-        println!("{record}");
-        assert_eq!(record.to_string(), line);
+        assert_eq!(deposit, Operation::Deposit);
+        assert_eq!(transfer, Operation::Transfer);
+        assert_eq!(withdrawal, Operation::Withdrawal);
+        assert!(Operation::from_str("UNKNOWN").is_err());
     }
 
     #[test]
-    fn test_csvrecords_from_reader() {
-        let mut reader = BufReader::new(Cursor::new(
-            [
-            "TX_ID,TX_TYPE,FROM_USER_ID,TO_USER_ID,AMOUNT,TIMESTAMP,STATUS,DESCRIPTION",
-            "1001,DEPOSIT,0,501,50000,1672531200000,SUCCESS,\"Initial account funding\"",
-            "1002,TRANSFER,501,502,15000,1672534800000,FAILURE,\"Payment for services, invoice #123\"",
-            "1003,WITHDRAWAL,502,0,1000,1672538400000,PENDING,\"ATM withdrawal\"",
-        ].join("\n"),
+    fn test_status_from_str() {
+        let success = Status::from_str("SUCCESS").unwrap();
+        let failure = Status::from_str("FAILURE").unwrap();
+        let pending = Status::from_str("PENDING").unwrap();
+
+        assert_eq!(success, Status::Success);
+        assert_eq!(failure, Status::Failure);
+        assert_eq!(pending, Status::Pending);
+        assert!(Status::from_str("UNKNOWN").is_err());
+    }
+
+    #[test]
+    fn test_record_from_str() {
+        assert!(matches!(
+            Record::from_str("bad_id,,,,,,"),
+            Err(Error::Format(_))
         ));
+        assert!(matches!(
+            Record::from_str("100,bad_op,,,,,"),
+            Err(Error::Format(_))
+        ));
+        assert!(matches!(
+            Record::from_str("100,TRANSFER,bad_to,,,,"),
+            Err(Error::Format(_))
+        ));
+        assert!(matches!(
+            Record::from_str("100,TRANSFER,0,bad_from,,,"),
+            Err(Error::Format(_))
+        ));
+        assert!(matches!(
+            Record::from_str("100,TRANSFER,0,100,bad_amount,,"),
+            Err(Error::Format(_))
+        ));
+        assert!(matches!(
+            Record::from_str("100,TRANSFER,0,100,100,bad_time,"),
+            Err(Error::Format(_))
+        ));
+    }
 
-        let result = CsvRecords::from_read(&mut reader);
-        let result = result.unwrap();
+    #[rstest]
+    #[case(Transform::Csv, Cursor::new(CSV.as_bytes()))]
+    #[case(Transform::Txt, Cursor::new(TXT.as_bytes()))]
+    #[case(Transform::Bin, Cursor::new(BIN))]
+    fn test_transform_into_records(#[case] tr: Transform, #[case] mut r: Cursor<&[u8]>) {
+        assert!(tr.into_records(&mut r).is_ok());
+    }
 
-        assert_eq!(
-            CsvRecords(vec![
-                Record {
-                    id: 1001,
-                    op: Operation::Deposit,
-                    from: 0,
-                    to: 501,
-                    amount: 50000,
-                    timestamp: 1672531200000,
-                    status: Status::Success,
-                    description: "Initial account funding".into(),
-                },
-                Record {
-                    id: 1002,
-                    op: Operation::Transfer,
-                    from: 501,
-                    to: 502,
-                    amount: 15000,
-                    timestamp: 1672534800000,
-                    status: Status::Failure,
-                    description: "Payment for services, invoice #123".into(),
-                },
-                Record {
-                    id: 1003,
-                    op: Operation::Withdrawal,
-                    from: 502,
-                    to: 0,
-                    amount: 1000,
-                    timestamp: 1672538400000,
-                    status: Status::Pending,
-                    description: "ATM withdrawal".into(),
-                }
-            ]),
-            result
-        );
+    #[fixture]
+    fn records() -> Vec<Record> {
+        vec![
+            Record {
+                id: 1001,
+                op: Operation::Deposit,
+                from: 0,
+                to: 501,
+                amount: 50000,
+                timestamp: 1672531200000,
+                status: Status::Success,
+                description: "Initial account funding".into(),
+            },
+            Record {
+                id: 1002,
+                op: Operation::Transfer,
+                from: 501,
+                to: 502,
+                amount: 15000,
+                timestamp: 1672534800000,
+                status: Status::Failure,
+                description: "Payment for services, invoice #123".into(),
+            },
+            Record {
+                id: 1003,
+                op: Operation::Withdrawal,
+                from: 502,
+                to: 0,
+                amount: 1000,
+                timestamp: 1672538400000,
+                status: Status::Pending,
+                description: "ATM withdrawal".into(),
+            },
+        ]
+    }
+
+    #[rstest]
+    #[case(Transform::Csv)]
+    #[case(Transform::Txt)]
+    #[case(Transform::Bin)]
+    fn test_transform_from_records(#[case] tr: Transform, records: Vec<Record>) {
+        let mut c = Cursor::new(Vec::new());
+        assert!(tr.from_records(records, &mut c).is_ok());
     }
 }

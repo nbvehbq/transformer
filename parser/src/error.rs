@@ -33,3 +33,40 @@ impl From<std::str::Utf8Error> for Error {
         Error::Convert(err)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io;
+
+    #[test]
+    fn test_from_io_error() {
+        let io_err = io::Error::new(io::ErrorKind::NotFound, "file not found");
+        let err: Error = io_err.into();
+
+        assert!(matches!(err, Error::Io(_)));
+        assert_eq!(
+            err.to_string(),
+            "Io(Custom { kind: NotFound, error: \"file not found\" })"
+        );
+    }
+
+    #[test]
+    fn test_from_slice_error() {
+        let too_short: &[u8] = &[1, 2, 3];
+        let res: core::result::Result<[u8; 4], _> = too_short.try_into();
+        let slice_err = res.unwrap_err();
+        let err: Error = slice_err.into();
+
+        assert!(matches!(err, Error::Slice(_)));
+    }
+
+    #[test]
+    fn test_from_convert_error() {
+        let invalid_utf8 = vec![0, 159, 146, 150];
+        let convert_error = str::from_utf8(&invalid_utf8).unwrap_err();
+        let err = convert_error.into();
+
+        assert!(matches!(err, Error::Convert(_)));
+    }
+}
