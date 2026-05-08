@@ -4,6 +4,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 const HEADER: &str = "TX_ID,TX_TYPE,FROM_USER_ID,TO_USER_ID,AMOUNT,TIMESTAMP,STATUS,DESCRIPTION";
 
 impl CsvRecords {
+    /// Read csv data using someone that implements the std::io::Read.
     pub fn from_read<R: Read>(r: &mut R) -> Result<Self> {
         let mut buffer = String::new();
         let mut reader = BufReader::new(r);
@@ -24,6 +25,7 @@ impl CsvRecords {
         Ok(CsvRecords(records))
     }
 
+    /// Write csv data into someone that implements std::io::Write
     pub fn write_to<W: Write>(&self, w: &mut W) -> Result<()> {
         let mut writer = std::io::BufWriter::new(w);
 

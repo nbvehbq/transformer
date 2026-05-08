@@ -4,6 +4,7 @@ use std::io::{Read, Write};
 const HEADER: [u8; 4] = *b"YPBN";
 
 impl BinRecords {
+    /// Read binary data using someone that implements the std::io::Read.
     pub fn from_read<R: Read>(r: &mut R) -> Result<Self> {
         let mut buffer = Vec::new();
         let mut records: Vec<Record> = vec![];
@@ -28,6 +29,7 @@ impl BinRecords {
         Ok(BinRecords(records))
     }
 
+    /// Write binary data into someone that implements std::io::Write
     pub fn write_to<W: Write>(&self, w: &mut W) -> Result<()> {
         let mut writer = std::io::BufWriter::new(w);
         let mut out: Vec<u8> = Vec::new();

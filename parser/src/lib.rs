@@ -17,6 +17,7 @@ struct TxtRecords(Vec<Record>);
 #[derive(Debug, PartialEq, Default)]
 struct BinRecords(Vec<Record>);
 
+/// Represent supported formats & methods to transform
 #[derive(Debug, Clone, PartialEq)]
 pub enum Transform {
     Csv,
@@ -38,6 +39,7 @@ impl FromStr for Transform {
 }
 
 impl Transform {
+    /// Transform from given format into Vec<Record>
     pub fn into_records<R: Read>(&self, r: &mut R) -> Result<Vec<Record>> {
         Ok(match self {
             Transform::Csv => CsvRecords::from_read(r)?.0,
@@ -46,6 +48,7 @@ impl Transform {
         })
     }
 
+    /// Transform from Vec<Record> into given format
     pub fn from_records<W: Write>(&self, r: Vec<Record>, w: &mut W) -> Result<()> {
         match self {
             Transform::Csv => CsvRecords::write_to(&CsvRecords(r), w),
@@ -55,6 +58,7 @@ impl Transform {
     }
 }
 
+/// Represent Transaction object
 #[derive(Debug, Default, PartialEq, Clone)]
 pub struct Record {
     id: u64,
@@ -128,7 +132,7 @@ impl FromStr for Record {
 }
 
 #[derive(PartialEq, Debug, Clone, Default)]
-pub enum Operation {
+enum Operation {
     #[default]
     Deposit,
     Transfer,
@@ -179,7 +183,7 @@ impl From<u8> for Operation {
 }
 
 #[derive(PartialEq, Debug, Clone, Default)]
-pub enum Status {
+enum Status {
     #[default]
     Success,
     Failure,
