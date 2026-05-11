@@ -65,14 +65,19 @@ impl BinRecords {
 }
 
 fn from_binary(b: &[u8]) -> Result<(Record, usize)> {
+    const MIN_PAYLOAD_LEN: usize = 45;
+
     let (len, rest) = b.split_at(4);
     let length = u32::from_be_bytes(len.try_into()?);
-
     if length as usize > b.len() {
         return Err(Error::Format("Record block to large".into()));
     }
 
     let (payload, _) = rest.split_at(length as usize);
+    if payload.len() < MIN_PAYLOAD_LEN {
+        return Err(Error::Format("Unexpected payload length".into()));
+    }
+
     let id = u64::from_be_bytes(payload[..=7].try_into()?);
     let op = payload[8];
     let from = u64::from_be_bytes(payload[9..=16].try_into()?);
@@ -80,10 +85,13 @@ fn from_binary(b: &[u8]) -> Result<(Record, usize)> {
     let amount = u64::from_be_bytes(payload[25..=32].try_into()?);
     let timestamp = u64::from_be_bytes(payload[33..=40].try_into()?);
     let status = payload[41];
-    let len = u32::from_be_bytes(payload[42..=45].try_into()?);
+    let len = u32::from_be_bytes(payload[42..=MIN_PAYLOAD_LEN].try_into()?);
     let desc = if len == 0 {
         ""
     } else {
+        if payload.len() < len as usize + MIN_PAYLOAD_LEN {
+            return Err(Error::Format("Unexpected payload length".into()));
+        }
         std::str::from_utf8(&payload[46..46 + len as usize])?
     };
 
@@ -155,6 +163,31 @@ mod tests {
                 description: "Record number 2".into(),
             },
         ]
+    }
+
+    #[test]
+    fn test_from_binary_len_to_short() {
+        let bin = &[0x00, 0x00, 0x00, 0x01, 0xff];
+
+        let result = from_binary(&bin[..]);
+        let err = result.unwrap_err();
+
+        assert!(matches!(err, Error::Format(_)));
+    }
+    #[test]
+
+    fn test_from_binary_len_to_short2() {
+        let bin = &[
+            0x00, 0x00, 0x00, 0x30, 0x00, 0x03, 0x8D, 0x7E, 0xA4, 0xC6, 0x80, 0x00, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF,
+            0xFF, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x64, 0x00, 0x00, 0x01, 0x7C, 0x38,
+            0x94, 0xFA, 0x60, 0x01, 0x00, 0x00, 0x00, 0x11, 0x22, 0x52,
+        ];
+
+        let result = from_binary(&bin[..]);
+        let err = result.unwrap_err();
+
+        assert!(matches!(err, Error::Format(_)));
     }
 
     #[test]
