@@ -41,8 +41,10 @@ impl TxtRecords {
             buffer.clear();
         }
 
-        let record = from_blocks(&blocks)?;
-        records.push(record);
+        if !blocks.is_empty() {
+            let record = from_blocks(&blocks)?;
+            records.push(record);
+        }
 
         Ok(TxtRecords(records))
     }
@@ -154,6 +156,7 @@ mod tests {
     use std::io::Cursor;
 
     static TXT: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file.txt"));
+    static TXT_1: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/fixtures/file1.txt"));
 
     #[fixture]
     fn records() -> Vec<Record> {
@@ -193,7 +196,7 @@ mod tests {
 
     #[test]
     fn test_from_read() {
-        let mut reader = Cursor::new(TXT.as_bytes());
+        let mut reader = Cursor::new(TXT_1.as_bytes());
         let records = records();
 
         let result = TxtRecords::from_read(&mut reader);
