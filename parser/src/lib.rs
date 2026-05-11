@@ -1,3 +1,8 @@
+#![warn(missing_docs)]
+
+//! This crate will help you to parse bank transaction into `Record`
+//! The `Record` structure represent bank transaction
+
 mod bin_records;
 mod csv_records;
 mod error;
@@ -20,8 +25,11 @@ struct BinRecords(Vec<Record>);
 /// Represent supported formats & methods to transform
 #[derive(Debug, Clone, PartialEq)]
 pub enum Transform {
+    /// Csv CSV (Comma-Separated Values) simply text format
     Csv,
+    /// Txt text format with fields:value` divided by line breaks
     Txt,
+    /// Bin list of transaction packet in binary format
     Bin,
 }
 

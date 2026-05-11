@@ -1,10 +1,16 @@
+/// This is alias for core Result to Result with own Error types
 pub type Result<T> = core::result::Result<T, Error>;
 
+/// Define own Error
 #[derive(Debug)]
 pub enum Error {
+    /// Error with description
     Format(String),
+    /// Map Io error into own Error
     Io(std::io::Error),
+    /// Map TryFromSliceError into own Error
     Slice(std::array::TryFromSliceError),
+    /// Map Utf8Error into own Error
     Convert(std::str::Utf8Error),
 }
 
