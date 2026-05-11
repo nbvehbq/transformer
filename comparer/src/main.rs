@@ -32,8 +32,10 @@ fn main() -> Result<()> {
     let lrecs = args.left_format.into_records(&mut left)?;
     let rrecs = args.right_format.into_records(&mut right)?;
 
-    // lrecs.sort();
-    // rrecs.sort();
+    if lrecs.len() != rrecs.len() {
+        println!("Different number of transaction in files.");
+        return Ok(());
+    }
 
     let mut the_same = true;
     for (i, _) in lrecs
