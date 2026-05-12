@@ -1,5 +1,6 @@
 use super::*;
 use std::{
+    collections::HashSet,
     io::{BufRead, BufReader, Read, Write},
     str::FromStr,
 };
@@ -86,6 +87,21 @@ enum RecordEnum {
     Description(String),
 }
 
+impl RecordEnum {
+    fn key(&self) -> String {
+        match self {
+            RecordEnum::Id(_) => "TX_ID".into(),
+            RecordEnum::Op(_) => "TX_TYPE".into(),
+            RecordEnum::From(_) => "FROM_USER_ID".into(),
+            RecordEnum::To(_) => "TO_USER_ID".into(),
+            RecordEnum::Amount(_) => "AMOUNT".into(),
+            RecordEnum::Timestamp(_) => "TIMESTAMP".into(),
+            RecordEnum::Status(_) => "STATUS".into(),
+            RecordEnum::Description(_) => "DESCRIPTION".into(),
+        }
+    }
+}
+
 impl FromStr for RecordEnum {
     type Err = Error;
 
@@ -132,6 +148,13 @@ impl FromStr for RecordEnum {
 fn from_blocks(b: &[RecordEnum]) -> Result<Record> {
     if b.len() != 8 {
         return Err(Error::Format("Incomplet record block".into()));
+    }
+
+    let mut fields = HashSet::new();
+    for i in b {
+        if !fields.insert(i.key()) {
+            return Err(Error::Format(format!("Dublicate field: {}", i.key())));
+        }
     }
 
     Ok(b.iter().fold(Record::default(), |mut acc, item| {
@@ -213,5 +236,27 @@ mod tests {
         let _ = records.write_to(&mut out);
 
         assert_eq!(TXT.as_bytes(), out.into_inner());
+    }
+
+    #[test]
+    fn test_from_blocks_insufficient_field_number() {
+        let err = from_blocks(&[RecordEnum::Id(10), RecordEnum::From(101)]).unwrap_err();
+        assert!(matches!(err, Error::Format(_)));
+    }
+
+    #[test]
+    fn test_from_blocks_dublicate_fields() {
+        let err = from_blocks(&[
+            RecordEnum::Id(10),
+            RecordEnum::Id(11),
+            RecordEnum::From(101),
+            RecordEnum::Amount(1000),
+            RecordEnum::Status(Status::Success),
+            RecordEnum::Op(Operation::Deposit),
+            RecordEnum::Timestamp(10000000),
+            RecordEnum::Description("Some description".into()),
+        ])
+        .unwrap_err();
+        assert!(matches!(err, Error::Format(_)));
     }
 }
