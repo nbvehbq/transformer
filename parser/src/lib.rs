@@ -100,8 +100,10 @@ impl FromStr for Record {
     type Err = Error;
     fn from_str(s: &str) -> core::result::Result<Self, Self::Err> {
         let mut r = Self::default();
+        let mut field_count: usize = 0;
 
         for (i, val) in s.trim().splitn(8, ',').enumerate() {
+            field_count += 1;
             match i {
                 0 => match val.parse() {
                     Ok(id) => r.id = id,
@@ -135,6 +137,10 @@ impl FromStr for Record {
                 _ => Err(Error::Format("Wrong format".into()))?,
             }
         }
+        if field_count < 7 {
+            return Err(Error::Format("Unexpected fields count".into()));
+        }
+
         Ok(r)
     }
 }
@@ -311,7 +317,11 @@ mod tests {
             Err(Error::Format(_))
         ));
         assert!(matches!(
-            Record::from_str("100,TRANSFER,0,100,100,bad_time,"),
+            Record::from_str("100,TRANSFER,0,100,100,1672538400000,,,"),
+            Err(Error::Format(_))
+        ));
+        assert!(matches!(
+            Record::from_str("100,TRANSFER"),
             Err(Error::Format(_))
         ));
     }
